@@ -1,0 +1,93 @@
+import tkinter as tk
+from tkinter import messagebox, ttk
+import datetime
+import win32print
+import win32api
+
+servis_list = {
+    "Ganti Oli": 70000,
+    "Tune Up": 50000,
+    "Ganti Kampas Rem": 30000,
+    "Ganti Busi": 25000,
+    "Cuci Motor": 15000
+}
+
+riwayat_file = "riwayat_servis.txt"
+
+def simpan_riwayat(nama, motor, hp, servis, total):
+    waktu = datetime.datetime.now().strftime("%d-%m-%Y %H:%M")
+    with open(riwayat_file, "a") as file:
+        file.write(f"{waktu} | {nama} | {motor} | {hp} | {', '.join(servis)} | Total: Rp{total}\n")
+
+def cetak_data(teks):
+    printer_name = win32print.GetDefaultPrinter()
+    filename = "nota_servis.txt"
+    with open(filename, "w") as file:
+        file.write(teks)
+    win32api.ShellExecute(0, "print", filename, None, ".", 0)
+
+def proses_servis():
+    nama = entry_nama.get()
+    motor = entry_motor.get()
+    hp = entry_hp.get()
+
+    pilihan = []
+    total = 0
+    servis_dipilih = []
+
+    for servis, var in checklist_vars.items():
+        if var.get():
+            pilihan.append(servis)
+            total += servis_list[servis]
+
+    if not nama or not motor or not hp or not pilihan:
+        messagebox.showerror("Error", "Mohon lengkapi semua data dan pilih servis.")
+        return
+
+    servis_dipilih = pilihan
+    simpan_riwayat(nama, motor, hp, servis_dipilih, total)
+
+    ringkasan = f"""
+=== NOTA SERVIS MOTOR ===
+
+Nama      : {nama}
+Motor     : {motor}
+No. HP    : {hp}
+Servis    : {', '.join(servis_dipilih)}
+Total     : Rp{total}
+Waktu     : {datetime.datetime.now().strftime('%d-%m-%Y %H:%M')}
+
+Terima kasih telah menggunakan layanan kami.
+"""
+    messagebox.showinfo("Ringkasan", ringkasan)
+    cetak_data(ringkasan)
+
+# === GUI Setup ===
+app = tk.Tk()
+app.title("Aplikasi Servis Motor Pintar")
+app.geometry("400x500")
+
+tk.Label(app, text="Nama Pelanggan").pack()
+entry_nama = tk.Entry(app)
+entry_nama.pack()
+
+tk.Label(app, text="Jenis Motor").pack()
+entry_motor = tk.Entry(app)
+entry_motor.pack()
+
+tk.Label(app, text="No. HP").pack()
+entry_hp = tk.Entry(app)
+entry_hp.pack()
+
+tk.Label(app, text="\nPilih Servis").pack()
+checklist_vars = {}
+
+for servis in servis_list:
+    var = tk.BooleanVar()
+    chk = tk.Checkbutton(app, text=f"{servis} - Rp{servis_list[servis]}", variable=var)
+    chk.pack(anchor='w')
+    checklist_vars[servis] = var
+
+tk.Button(app, text="Proses dan Cetak", command=proses_servis, bg="green", fg="white").pack(pady=20)
+
+app.mainloop()
